@@ -11,16 +11,15 @@
     "community": "הגינה הקהילתית"
   },
   {
-    "id": 2,
-    "title": "קחי את הכסף בידיים שלך!",
-    "date": "2026-11-10",
-    "start_time": "18:00",
-    "end_time": "21:00",
-    "location": "אגף החינוך, רוטשילד 37",
-    "description": "",
-    "target_age": "מבוגרים",
-    "community": "מועצת הנשים",
-    "link": "https://tinyurl.com/2rdvmh6s"
+    "id": 4,
+    "title": "טיול משפחתי בחירבת בורג'ין",
+    "date": "2026-11-07",
+    "start_time": "09:00",
+    "end_time": "12:00",
+    "location": "נקודת המפגש",
+    "description": "הליכה קלה ומתאימה לעגלות. להביא מים וכובע.",
+    "target_age": "משפחות",
+    "community": "חיבו\"ק"
   },
   {
     "id": 3,
@@ -35,15 +34,16 @@
     "link": "https://tinyurl.com/47fkaj62"
   },
   {
-    "id": 4,
-    "title": "טיול משפחתי בחירבת בורג'ין",
-    "date": "2026-11-07",
-    "start_time": "09:00",
-    "end_time": "12:00",
-    "location": "נקודת המפגש",
-    "description": "הליכה קלה ומתאימה לעגלות. להביא מים וכובע.",
-    "target_age": "משפחות",
-    "community": "חיבו\"ק"
+    "id": 2,
+    "title": "קחי את הכסף בידיים שלך!",
+    "date": "2026-11-10",
+    "start_time": "18:00",
+    "end_time": "21:00",
+    "location": "אגף החינוך, רוטשילד 37",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "מועצת הנשים",
+    "link": "https://tinyurl.com/2rdvmh6s"
   },
   {
     "id": 5,
@@ -55,6 +55,6 @@
     "description": "לפרטים והרשמה",
     "target_age": "מבוגרים ונוער",
     "community": "חיבו\"ק",
-    "link":"https://tinyurl.com/2hfvecxu"
+    "link": "https://tinyurl.com/2hfvecxu"
   }
 ]
