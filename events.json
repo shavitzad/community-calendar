@@ -58,6 +58,18 @@
     "link": "https://tinyurl.com/2hfvecxu"
   },
   {
+    "id": "form-6",
+    "title": "להיות גבר אסל״י - גבריות חינוך ואחריות חברתית",
+    "date": "2026-12-01",
+    "start_time": "19:30",
+    "end_time": "21:30",
+    "location": "אגף החינוך, רוטשילד 37 מזכרת בתיה",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "מועצת הנשים",
+    "link": "https://tinyurl.com/5547hcad"
+  },
+  {
     "id": "form-2",
     "title": "התנדבות משפחתית בלקט ישראל",
     "date": "2026-12-06",
@@ -103,5 +115,17 @@
     "target_age": "משפחות",
     "community": "חיבו\"ק",
     "link": "https://pay.grow.link/OTMzMDg~73eebf92f93612901e2454375d5422a0-NDM0NTYwNg"
+  },
+  {
+    "id": "form-7",
+    "title": "פשעים, פושעים ו DNA",
+    "date": "2026-12-27",
+    "start_time": "20:30",
+    "end_time": "21:45",
+    "location": "מתנ\"ס מפגשים מזכרת בתיה",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "חיבו\"ק",
+    "link": "https://pay.grow.link/OTMzMDg~4cfcbb85d69d407491ba79f6db3a55da-NDM2Nzc5MA"
   }
 ]
