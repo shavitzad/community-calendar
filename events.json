@@ -80,5 +80,28 @@
     "target_age": "משפחות",
     "community": "חיבו\"ק",
     "link": "https://forms.gle/eFcvLcWzDKp1UGSf6"
+  },
+  {
+    "id": "form-4",
+    "title": "יריד יוזמות קהילתיות בברונית",
+    "date": "2026-12-12",
+    "start_time": "17:00",
+    "end_time": "19:00",
+    "location": "פאב קהילתי הברונית, מזכרת בתיה",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "הברונית"
+  },
+  {
+    "id": "form-5",
+    "title": "טיול משפחות לעמק האלה",
+    "date": "2026-12-19",
+    "start_time": "10:00",
+    "end_time": "12:00",
+    "location": "שביל האלות - עמק האלה",
+    "description": "",
+    "target_age": "משפחות",
+    "community": "חיבו\"ק",
+    "link": "https://pay.grow.link/OTMzMDg~73eebf92f93612901e2454375d5422a0-NDM0NTYwNg"
   }
 ]
