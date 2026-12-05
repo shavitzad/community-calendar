@@ -98,18 +98,25 @@ function fail(r, what) {
   return err;
 }
 
-// מועד השליחה האחרון של סיכום (כללי או לנרשמים חדשים)
-async function lastSummarySentAt() {
-  const r = await brevo('/emailCampaigns?type=classic&status=sent&limit=50&sort=desc', undefined, 'GET');
+// הסיכום האחרון שנשלח (כללי או לנרשמים חדשים): שם ומועד
+async function lastSummary() {
+  const r = await brevo('/emailCampaigns?type=classic&limit=50&sort=desc', undefined, 'GET');
   if (!r.ok) throw fail(r, 'קריאת הקמפיינים מ-Brevo נכשלה');
-  const c = (r.data.campaigns || []).find((x) => /^סיכום (שבועי|לנרשמים חדשים)/.test(x.name || ''));
-  if (!c) return null;
-  const t = c.sentDate || c.scheduledAt || c.createdAt;
-  const d = t ? new Date(t) : null;
-  return d && !isNaN(d) ? d : null;
+  const SENT = ['sent', 'queued', 'in_process', 'inprocess', 'processing'];
+  let best = null;
+  (r.data.campaigns || []).forEach((c) => {
+    if (!/^סיכום (שבועי|לנרשמים חדשים)/.test(c.name || '')) return;
+    if (SENT.indexOf(String(c.status || '').toLowerCase()) < 0) return; // טיוטות וקמפיינים שלא נשלחו לא נחשבים
+    const t = c.sentDate || c.scheduledAt || c.createdAt;
+    const d = t ? new Date(t) : null;
+    if (!d || isNaN(d)) return;
+    if (!best || d > best.date) best = { name: c.name, date: d };
+  });
+  return best;
 }
 
-// אנשי הקשר ברשימה (כולם, או רק מי שנוצר אחרי מועד מסוים), בלי כתובות חסומות
+// אנשי הקשר ברשימה (כולם, או רק מי שנוצר אחרי מועד מסוים), בלי כתובות חסומות.
+// הסינון לפי תאריך נעשה גם כאן ולא רק ב-Brevo, כדי לא להסתמך על סינון שלא נאכף.
 async function listContacts(listId, since) {
   const out = [];
   for (let offset = 0; offset < 5000; offset += 500) {
@@ -120,7 +127,12 @@ async function listContacts(listId, since) {
     out.push(...batch);
     if (batch.length < 500) break;
   }
-  return out.filter((c) => c.email && !c.emailBlacklisted);
+  return out.filter((c) => {
+    if (!c.email || c.emailBlacklisted) return false;
+    if (!since || !c.createdAt) return true;
+    const created = new Date(c.createdAt);
+    return isNaN(created) || created >= since;
+  });
 }
 
 // קהלי היעד שהנרשם בחר. ערך חסר או לא מוכר = אין העדפה (מקבל הכול)
@@ -247,14 +259,15 @@ module.exports = async function handler(req, res) {
     const onlyNew = !!(body && body.mode === 'new');
     const dryRun = !!(body && body.dryRun); // בדיקה מקדימה בלבד: בלי שליחה ובלי יצירה ב-Brevo
     let contacts;
+    let reference = null;
     if (onlyNew) {
-      const since = await lastSummarySentAt();
-      if (!since) {
+      reference = await lastSummary();
+      if (!reference) {
         return res.status(400).json({ message: 'לא נמצא סיכום קודם ב-Brevo, ולכן אי אפשר לדעת מי חדש. יש להשתמש בשליחה הרגילה.' });
       }
-      contacts = await listContacts(listId, since);
+      contacts = await listContacts(listId, reference.date);
       if (!contacts.length) {
-        return res.status(200).json({ message: 'אין נרשמים חדשים מאז השליחה האחרונה – לא נשלח מייל.', recipients: 0 });
+        return res.status(200).json({ message: 'אין נרשמים חדשים מאז השליחה האחרונה (' + reference.name + ') – לא נשלח מייל.', recipients: 0 });
       }
     } else {
       contacts = await listContacts(listId);
@@ -269,7 +282,13 @@ module.exports = async function handler(req, res) {
     const withoutEvents = contacts.length - withEvents;
 
     if (dryRun) {
-      return res.status(200).json({ dryRun: true, recipients: contacts.length, withEvents: withEvents, withoutEvents: withoutEvents, events: events.length });
+      const created = contacts.map((c) => new Date(c.createdAt)).filter((d) => !isNaN(d));
+      return res.status(200).json({
+        dryRun: true, recipients: contacts.length, withEvents: withEvents, withoutEvents: withoutEvents, events: events.length,
+        since: reference ? reference.date.toISOString() : null,
+        referenceCampaign: reference ? reference.name : null,
+        oldestCreatedAt: created.length ? new Date(Math.min.apply(null, created)).toISOString() : null
+      });
     }
 
     // 7. קמפיין לכל קבוצה (רשימה זמנית + יצירה + שליחה מיידית)

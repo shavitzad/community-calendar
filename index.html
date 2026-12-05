@@ -611,8 +611,13 @@
       const split = wo > 0
         ? ' מתוכם ' + (n - wo) + ' יקבלו סיכום אירועים לפי ההעדפות שלהם, ו-' + wo + ' יקבלו הודעה קצרה שאין השבוע אירועים שמתאימים להם.'
         : ' כולם יקבלו סיכום אירועים לפי ההעדפות שלהם.';
+      const fmt = iso => new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const basis = onlyNew && pre.data.since
+        ? ' "חדש" נקבע לפי הסיכום האחרון שנשלח ("' + pre.data.referenceCampaign + '", ' + fmt(pre.data.since) + ')'
+          + (pre.data.oldestCreatedAt ? ', והוותיק מבין הנרשמים החדשים נוצר ב-' + fmt(pre.data.oldestCreatedAt) : '') + '.'
+        : '';
       const approved = await askConfirm(
-        'הסיכום עומד להישלח ' + target + '.' + split + ' (' + pre.data.events + ' אירועים בשבוע הקרוב.) לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
+        'הסיכום עומד להישלח ' + target + '.' + split + basis + ' (' + pre.data.events + ' אירועים בשבוע הקרוב.) לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
       );
       if (!approved) { show('השליחה בוטלה. לא נשלח מייל.', true); return; }
 
