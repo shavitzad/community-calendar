@@ -166,17 +166,6 @@
     "link": "https://n9.cl/rerrvw"
   },
   {
-    "id": "form-4",
-    "title": "יריד יוזמות קהילתיות בברונית",
-    "date": "2026-12-12",
-    "start_time": "17:00",
-    "end_time": "19:00",
-    "location": "פאב קהילתי הברונית, מזכרת בתיה",
-    "description": "",
-    "target_age": "מבוגרים",
-    "community": "הברונית"
-  },
-  {
     "id": "form-10",
     "title": "מרפאת הדובים של ד\"ר תומר. סיפור ופעילות.",
     "date": "2026-12-15",
@@ -235,6 +224,18 @@
     "target_age": "מבוגרים",
     "community": "חיבו\"ק",
     "link": "https://pay.grow.link/OTMzMDg~4cfcbb85d69d407491ba79f6db3a55da-NDM2Nzc5MA"
+  },
+  {
+    "id": "form-18",
+    "title": "פושעים, פשעים ו- DNA",
+    "date": "2026-12-27",
+    "start_time": "20:30",
+    "end_time": "22:00",
+    "location": "בית המתנדב",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "חיבו\"ק",
+    "link": "https://tinyurl.com/yp9j85sr"
   },
   {
     "id": "form-14",
