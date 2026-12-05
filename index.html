@@ -606,11 +606,13 @@
 
       // 3. בקשת אישור מהמנהל
       const n = pre.data.recipients;
-      const target = n == null
-        ? (onlyNew ? 'לנרשמים החדשים' : 'לכל הרשומים ברשימה')
-        : (onlyNew ? 'ל-' + n + ' נרשמים חדשים' : 'ל-' + n + ' נרשמים');
+      const target = onlyNew ? 'ל-' + n + ' נרשמים חדשים' : 'ל-' + n + ' נרשמים';
+      const wo = pre.data.withoutEvents || 0;
+      const split = wo > 0
+        ? ' מתוכם ' + (n - wo) + ' יקבלו סיכום אירועים לפי ההעדפות שלהם, ו-' + wo + ' יקבלו הודעה קצרה שאין השבוע אירועים שמתאימים להם.'
+        : ' כולם יקבלו סיכום אירועים לפי ההעדפות שלהם.';
       const approved = await askConfirm(
-        'הסיכום עומד להישלח ' + target + ' (' + pre.data.events + ' אירועים בשבוע הקרוב). לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
+        'הסיכום עומד להישלח ' + target + '.' + split + ' (' + pre.data.events + ' אירועים בשבוע הקרוב.) לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
       );
       if (!approved) { show('השליחה בוטלה. לא נשלח מייל.', true); return; }
 
@@ -622,7 +624,7 @@
       } else if (sent.res.ok) {
         const okMsg = onlyNew
           ? '🚀 הסיכום נשלח ל-' + sent.data.recipients + ' נרשמים חדשים!'
-          : '🚀 העדכון השבועי נשלח בהצלחה לכל תושבי מזכרת בתיה!';
+          : '🚀 העדכון השבועי נשלח בהצלחה ל-' + sent.data.recipients + ' נרשמים!';
         show(okMsg, true);
         alert(okMsg);
       } else {
