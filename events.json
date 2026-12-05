@@ -130,6 +130,18 @@
     "link": "https://forms.gle/De3qTXbXpJK7s3zH9"
   },
   {
+    "id": "form-16",
+    "title": "סדנת הכנת סופגניות ולביבות לנוער",
+    "date": "2026-12-09",
+    "start_time": "18:45",
+    "end_time": "",
+    "location": "איגואנה",
+    "description": "",
+    "target_age": "נוער",
+    "community": "מחלקת הנוער",
+    "link": "https://n9.cl/eg8m2"
+  },
+  {
     "id": "form-3",
     "title": "חנוכה קהילתי",
     "date": "2026-12-10",
@@ -140,6 +152,18 @@
     "target_age": "משפחות",
     "community": "חיבו\"ק",
     "link": "https://forms.gle/eFcvLcWzDKp1UGSf6"
+  },
+  {
+    "id": "form-17",
+    "title": "סדנת פיינטבר לנוער",
+    "date": "2026-12-10",
+    "start_time": "19:00",
+    "end_time": "",
+    "location": "איגואנה",
+    "description": "",
+    "target_age": "נוער",
+    "community": "מחלקת הנוער",
+    "link": "https://n9.cl/rerrvw"
   },
   {
     "id": "form-4",
@@ -163,6 +187,18 @@
     "target_age": "משפחות",
     "community": "הספריה הציבורית",
     "link": "https://tinyurl.com/yeprzrh9"
+  },
+  {
+    "id": "form-15",
+    "title": "למה כולם נשמעים אותו דבר בעידן ה-AI?",
+    "date": "2026-12-16",
+    "start_time": "09:30",
+    "end_time": "11:30",
+    "location": "ספריה ציבורית מזכרת בתיה",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "הספריה הציבורית",
+    "link": "https://pay.grow.link/ODAxMTg~b46f33390184f86b234a04ccb1149884-NDM2MDQ3MQ"
   },
   {
     "id": "form-11",
@@ -199,5 +235,17 @@
     "target_age": "מבוגרים",
     "community": "חיבו\"ק",
     "link": "https://pay.grow.link/OTMzMDg~4cfcbb85d69d407491ba79f6db3a55da-NDM2Nzc5MA"
+  },
+  {
+    "id": "form-14",
+    "title": "סדנת תיקוני בית",
+    "date": "2026-12-29",
+    "start_time": "19:30",
+    "end_time": "22:00",
+    "location": "אדמונד מרכז הצעירים",
+    "description": "",
+    "target_age": "מבוגרים",
+    "community": "מועצת הנשים",
+    "link": "https://tinyurl.com/36hdcnt4"
   }
 ]
