@@ -578,11 +578,25 @@
     const label = document.getElementById('nlSubmitLabel');
 
     // מילוי מראש לפי הסינון שהמשתמש כבר בחר באתר
-    agesBox.innerHTML = ['משפחות', 'נוער', 'מבוגרים'].map(v => `
+    const PILL = 'inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium bg-white text-slate-700 border-slate-300 hover:bg-slate-100 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition';
+    const NL_AGES = ['משפחות', 'נוער', 'מבוגרים'];
+    agesBox.innerHTML = `
+      <label class="cursor-pointer select-none">
+        <input type="checkbox" class="peer sr-only" id="nlAll" ${NL_AGES.every(v => state.ages.has(v)) ? 'checked' : ''}>
+        <span class="${PILL}">הכל</span>
+      </label>` + NL_AGES.map(v => `
       <label class="cursor-pointer select-none">
         <input type="checkbox" class="peer sr-only nl-age" value="${v}" ${state.ages.has(v) ? 'checked' : ''}>
-        <span class="inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium bg-white text-slate-700 border-slate-300 hover:bg-slate-100 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400 transition">${v} ${AGE_EMOJI[v]}</span>
+        <span class="${PILL}">${v} ${AGE_EMOJI[v]}</span>
       </label>`).join('');
+
+    // "הכל" מסמן/מבטל את כל הקטגוריות, וסימון כל השלוש מדליק גם את "הכל"
+    const allBox = document.getElementById('nlAll');
+    const ageBoxes = () => [...agesBox.querySelectorAll('.nl-age')];
+    allBox.addEventListener('change', () => ageBoxes().forEach(b => { b.checked = allBox.checked; }));
+    agesBox.addEventListener('change', e => {
+      if (e.target.classList.contains('nl-age')) allBox.checked = ageBoxes().every(b => b.checked);
+    });
 
     function show(msg, kind) {
       status.textContent = msg;
