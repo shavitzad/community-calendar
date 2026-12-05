@@ -127,12 +127,15 @@ async function listContacts(listId, since) {
     out.push(...batch);
     if (batch.length < 500) break;
   }
-  return out.filter((c) => {
+  let unknownDate = 0;
+  const contacts = out.filter((c) => {
     if (!c.email || c.emailBlacklisted) return false;
-    if (!since || !c.createdAt) return true;
-    const created = new Date(c.createdAt);
-    return isNaN(created) || created >= since;
+    if (!since) return true;
+    const created = c.createdAt ? new Date(c.createdAt) : null;
+    if (!created || isNaN(created)) { unknownDate += 1; return false; } // בלי תאריך אי אפשר לדעת אם חדש – לא שולחים
+    return created >= since;
   });
+  return { contacts: contacts, unknownDate: unknownDate };
 }
 
 // קהלי היעד שהנרשם בחר. ערך חסר או לא מוכר = אין העדפה (מקבל הכול)
@@ -260,17 +263,23 @@ module.exports = async function handler(req, res) {
     const dryRun = !!(body && body.dryRun); // בדיקה מקדימה בלבד: בלי שליחה ובלי יצירה ב-Brevo
     let contacts;
     let reference = null;
+    let unknownDate = 0;
     if (onlyNew) {
       reference = await lastSummary();
       if (!reference) {
         return res.status(400).json({ message: 'לא נמצא סיכום קודם ב-Brevo, ולכן אי אפשר לדעת מי חדש. יש להשתמש בשליחה הרגילה.' });
       }
-      contacts = await listContacts(listId, reference.date);
+      const found = await listContacts(listId, reference.date);
+      contacts = found.contacts;
+      unknownDate = found.unknownDate;
+      if (!contacts.length && unknownDate > 0) {
+        return res.status(400).json({ message: 'Brevo לא החזיר תאריך יצירה עבור ' + unknownDate + ' אנשי קשר, ולכן אי אפשר לזהות נרשמים חדשים בבטחה. לא נשלח כלום.' });
+      }
       if (!contacts.length) {
         return res.status(200).json({ message: 'אין נרשמים חדשים מאז השליחה האחרונה (' + reference.name + ') – לא נשלח מייל.', recipients: 0 });
       }
     } else {
-      contacts = await listContacts(listId);
+      contacts = (await listContacts(listId)).contacts;
       if (!contacts.length) {
         return res.status(200).json({ message: 'אין נמענים ברשימה – לא נשלח מייל.', recipients: 0 });
       }
@@ -285,6 +294,7 @@ module.exports = async function handler(req, res) {
       const created = contacts.map((c) => new Date(c.createdAt)).filter((d) => !isNaN(d));
       return res.status(200).json({
         dryRun: true, recipients: contacts.length, withEvents: withEvents, withoutEvents: withoutEvents, events: events.length,
+        unknownDate: unknownDate,
         since: reference ? reference.date.toISOString() : null,
         referenceCampaign: reference ? reference.name : null,
         oldestCreatedAt: created.length ? new Date(Math.min.apply(null, created)).toISOString() : null

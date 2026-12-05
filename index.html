@@ -616,8 +616,11 @@
         ? ' "חדש" נקבע לפי הסיכום האחרון שנשלח ("' + pre.data.referenceCampaign + '", ' + fmt(pre.data.since) + ')'
           + (pre.data.oldestCreatedAt ? ', והוותיק מבין הנרשמים החדשים נוצר ב-' + fmt(pre.data.oldestCreatedAt) : '') + '.'
         : '';
+      const unk = pre.data.unknownDate > 0
+        ? ' שימי לב: ל-' + pre.data.unknownDate + ' אנשי קשר אין תאריך יצירה ב-Brevo, והם לא ייכללו בשליחה.'
+        : '';
       const approved = await askConfirm(
-        'הסיכום עומד להישלח ' + target + '.' + split + basis + ' (' + pre.data.events + ' אירועים בשבוע הקרוב.) לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
+        'הסיכום עומד להישלח ' + target + '.' + split + basis + unk + ' (' + pre.data.events + ' אירועים בשבוע הקרוב.) לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
       );
       if (!approved) { show('השליחה בוטלה. לא נשלח מייל.', true); return; }
 
