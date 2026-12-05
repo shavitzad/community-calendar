@@ -185,6 +185,7 @@ module.exports = async function handler(req, res) {
 
     // 5. קביעת הנמענים: כל הרשימה, או רק מי שהצטרף מאז הסיכום האחרון
     const onlyNew = !!(body && body.mode === 'new');
+    const dryRun = !!(body && body.dryRun); // בדיקה מקדימה בלבד: מחזירה כמה נמענים, בלי שליחה
     let recipientListId = listId;
     let campaignName = `סיכום שבועי ${start}`;
     let recipientsCount = null;
@@ -198,10 +199,18 @@ module.exports = async function handler(req, res) {
       if (!fresh.length) {
         return res.status(200).json({ message: 'אין נרשמים חדשים מאז השליחה האחרונה – לא נשלח מייל.', recipients: 0 });
       }
+      if (dryRun) {
+        return res.status(200).json({ dryRun: true, recipients: fresh.length, events: events.length });
+      }
       const stamp = new Date().toLocaleTimeString('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
       campaignName = `סיכום לנרשמים חדשים ${start} ${stamp}`;
       recipientListId = await createTempList(campaignName, fresh.map((c) => c.email));
       recipientsCount = fresh.length;
+    } else if (dryRun) {
+      const info = await brevo(`/contacts/lists/${listId}`, undefined, 'GET');
+      if (!info.ok) throw fail(info, 'קריאת פרטי הרשימה מ-Brevo נכשלה');
+      const n = info.data.uniqueSubscribers != null ? info.data.uniqueSubscribers : info.data.totalSubscribers;
+      return res.status(200).json({ dryRun: true, recipients: n == null ? null : n, events: events.length });
     }
 
     // 5ב. יצירת קמפיין ב-Brevo

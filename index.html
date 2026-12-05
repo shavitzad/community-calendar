@@ -152,6 +152,20 @@
     </section>
   </main>
 
+  <!-- Send confirmation modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-30 bg-black/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h3 id="confirmTitle" class="font-extrabold text-lg flex items-center gap-2">
+        <i data-lucide="mail-check" class="w-5 h-5 text-blue-600"></i> אישור שליחה
+      </h3>
+      <p id="confirmText" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button id="confirmOk" type="button" class="cursor-pointer flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl py-2 text-sm transition">אישור ושליחה</button>
+        <button id="confirmCancel" type="button" class="cursor-pointer flex-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded-xl py-2 text-sm transition">ביטול</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Password modal -->
   <div id="pwModal" class="hidden fixed inset-0 z-30 bg-black/40 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl p-5 w-full max-w-xs space-y-3 shadow-xl">
@@ -521,13 +535,33 @@
   function sendWeeklySummaryToBrevo() { return sendSummary('all'); }
   function sendSummaryToNewSubscribers() { return sendSummary('new'); }
 
+  // חלון אישור עם כפתורי "אישור ושליחה" / "ביטול". מחזיר true רק באישור.
+  function askConfirm(text) {
+    return new Promise(resolve => {
+      const modal = document.getElementById('confirmModal');
+      const ok = document.getElementById('confirmOk');
+      const cancel = document.getElementById('confirmCancel');
+      document.getElementById('confirmText').textContent = text;
+      const done = v => {
+        modal.classList.add('hidden');
+        ok.removeEventListener('click', onOk); cancel.removeEventListener('click', onCancel);
+        modal.removeEventListener('click', onBackdrop); document.removeEventListener('keydown', onKey);
+        resolve(v);
+      };
+      const onOk = () => done(true);
+      const onCancel = () => done(false);
+      const onBackdrop = e => { if (e.target === modal) done(false); };
+      const onKey = e => { if (e.key === 'Escape') done(false); };
+      ok.addEventListener('click', onOk); cancel.addEventListener('click', onCancel);
+      modal.addEventListener('click', onBackdrop); document.addEventListener('keydown', onKey);
+      modal.classList.remove('hidden');
+      icons();
+      cancel.focus(); // ברירת מחדל בטוחה: ביטול
+    });
+  }
+
   async function sendSummary(mode) {
     const onlyNew = mode === 'new';
-    const confirmMsg = onlyNew
-      ? 'לשלוח את הסיכום רק לנרשמים החדשים (מי שהצטרף מאז השליחה האחרונה)?'
-      : 'לשלוח עכשיו את סיכום האירועים השבועי במייל לכל הרשומים?';
-    if (!confirm(confirmMsg)) return;
-
     const btn = document.getElementById(onlyNew ? 'brevoSendNewBtn' : 'brevoSendBtn');
     const lbl = document.getElementById(onlyNew ? 'brevoSendNewLabel' : 'brevoSendLabel');
     const idleText = lbl.textContent;
@@ -539,8 +573,17 @@
         ? 'bg-green-50 text-green-700 border-green-200'
         : 'bg-red-50 text-red-700 border-red-200');
     };
+    const post = async (events, extra) => {
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-admin-password': state.adminPass || '' },
+        body: JSON.stringify(Object.assign({ events: events, mode: mode }, extra))
+      });
+      const data = await res.json().catch(() => ({}));
+      return { res: res, data: data };
+    };
 
-    btn.disabled = true; otherBtn.disabled = true; lbl.textContent = 'שולח…';
+    btn.disabled = true; otherBtn.disabled = true; lbl.textContent = 'בודק…';
     box.className = 'hidden';
     try {
       // 1. טעינת האירועים מהקובץ המקומי (עם timestamp נגד cache)
@@ -549,36 +592,47 @@
       const jsonData = await jsonRes.json();
       const events = Array.isArray(jsonData) ? jsonData : (jsonData.events || []);
 
-      // 2. שליחה לשרת הפנימי (המפתח של Brevo נשמר שם בלבד)
-      const vercelResponse = await fetch('/api/send-email', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-admin-password': state.adminPass || ''
-        },
-        body: JSON.stringify({ events: events, mode: mode })
-      });
-      const data = await vercelResponse.json().catch(() => ({}));
+      // 2. בדיקה מקדימה: כמה נמענים, בלי לשלוח כלום
+      const pre = await post(events, { dryRun: true });
+      if (!pre.res.ok) {
+        console.error('שגיאת שרת (בדיקה מקדימה):', pre.res.status, pre.data);
+        show('❌ ' + (pre.data.message || ('השרת החזיר שגיאה ' + pre.res.status)), false);
+        return;
+      }
+      if (pre.data.recipients === 0) {
+        show('ℹ️ ' + (pre.data.message || 'אין נמענים – לא נשלח מייל.'), true);
+        return;
+      }
 
-      if (vercelResponse.ok && data.recipients === 0) {
-        // אין נרשמים חדשים – לא נשלח כלום
-        show('ℹ️ ' + data.message, true);
-        alert(data.message);
-      } else if (vercelResponse.ok) {
+      // 3. בקשת אישור מהמנהל
+      const n = pre.data.recipients;
+      const target = n == null
+        ? (onlyNew ? 'לנרשמים החדשים' : 'לכל הרשומים ברשימה')
+        : (onlyNew ? 'ל-' + n + ' נרשמים חדשים' : 'ל-' + n + ' נרשמים');
+      const approved = await askConfirm(
+        'הסיכום עומד להישלח ' + target + ' (' + pre.data.events + ' אירועים בשבוע הקרוב). לאשר את השליחה? אי אפשר לבטל אחרי השליחה.'
+      );
+      if (!approved) { show('השליחה בוטלה. לא נשלח מייל.', true); return; }
+
+      // 4. שליחה בפועל
+      lbl.textContent = 'שולח…';
+      const sent = await post(events, {});
+      if (sent.res.ok && sent.data.recipients === 0) {
+        show('ℹ️ ' + sent.data.message, true);
+      } else if (sent.res.ok) {
         const okMsg = onlyNew
-          ? '🚀 הסיכום נשלח ל-' + data.recipients + ' נרשמים חדשים!'
+          ? '🚀 הסיכום נשלח ל-' + sent.data.recipients + ' נרשמים חדשים!'
           : '🚀 העדכון השבועי נשלח בהצלחה לכל תושבי מזכרת בתיה!';
         show(okMsg, true);
         alert(okMsg);
       } else {
-        console.error('שגיאת שרת:', vercelResponse.status, data);
-        show('❌ ' + (data.message || ('השרת החזיר שגיאה ' + vercelResponse.status)), false);
+        console.error('שגיאת שרת:', sent.res.status, sent.data);
+        show('❌ ' + (sent.data.message || ('השרת החזיר שגיאה ' + sent.res.status)), false);
         alert('שגיאה בשליחה, בדקו את ה-Console ב-Vercel');
       }
     } catch (err) {
       console.error('שגיאת תקשורת:', err);
       show('❌ שגיאת רשת בחיבור לשרת.', false);
-      alert('שגיאה בשליחה, בדקו את ה-Console ב-Vercel');
     } finally {
       btn.disabled = false; otherBtn.disabled = false; lbl.textContent = idleText;
     }
