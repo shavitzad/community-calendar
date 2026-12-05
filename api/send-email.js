@@ -73,9 +73,9 @@ function buildHtml(events) {
 </body></html>`;
 }
 
-async function brevo(path, body) {
+async function brevo(path, body, method) {
   const r = await fetch(BREVO + path, {
-    method: 'POST',
+    method: method || 'POST',
     headers: {
       accept: 'application/json',
       'content-type': 'application/json',
@@ -87,6 +87,52 @@ async function brevo(path, body) {
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text }; }
   return { ok: r.ok, status: r.status, data };
+}
+
+function fail(r, what) {
+  const err = new Error(what + ': ' + (r.data.message || r.status));
+  err.status = r.status;
+  return err;
+}
+
+// מועד השליחה האחרון של סיכום (כללי או לנרשמים חדשים)
+async function lastSummarySentAt() {
+  const r = await brevo('/emailCampaigns?type=classic&status=sent&limit=50&sort=desc', undefined, 'GET');
+  if (!r.ok) throw fail(r, 'קריאת הקמפיינים מ-Brevo נכשלה');
+  const c = (r.data.campaigns || []).find((x) => /^סיכום (שבועי|לנרשמים חדשים)/.test(x.name || ''));
+  if (!c) return null;
+  const t = c.sentDate || c.scheduledAt || c.createdAt;
+  const d = t ? new Date(t) : null;
+  return d && !isNaN(d) ? d : null;
+}
+
+// אנשי קשר ברשימה שנוצרו אחרי מועד מסוים
+async function contactsCreatedSince(listId, since) {
+  const out = [];
+  for (let offset = 0; offset < 5000; offset += 500) {
+    const r = await brevo(
+      `/contacts/lists/${listId}/contacts?createdSince=${encodeURIComponent(since.toISOString())}&limit=500&offset=${offset}&sort=desc`,
+      undefined, 'GET'
+    );
+    if (!r.ok) throw fail(r, 'קריאת אנשי הקשר מ-Brevo נכשלה');
+    const batch = r.data.contacts || [];
+    out.push(...batch);
+    if (batch.length < 500) break;
+  }
+  return out.filter((c) => c.email && !c.emailBlacklisted);
+}
+
+// רשימה זמנית שמכילה רק את הנרשמים החדשים (קמפיין נשלח לרשימות, לא לכתובות בודדות)
+async function createTempList(name, emails) {
+  const folders = await brevo('/contacts/folders?limit=50&offset=0', undefined, 'GET');
+  if (!folders.ok || !(folders.data.folders || []).length) throw fail(folders, 'קריאת תיקיות אנשי הקשר נכשלה');
+  const list = await brevo('/contacts/lists', { name: name, folderId: folders.data.folders[0].id });
+  if (!list.ok) throw fail(list, 'יצירת הרשימה הזמנית נכשלה');
+  for (let i = 0; i < emails.length; i += 150) {
+    const add = await brevo(`/contacts/lists/${list.data.id}/contacts/add`, { emails: emails.slice(i, i + 150) });
+    if (!add.ok) throw fail(add, 'הוספת אנשי קשר לרשימה הזמנית נכשלה');
+  }
+  return list.data.id;
 }
 
 module.exports = async function handler(req, res) {
@@ -137,14 +183,35 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ message: 'אין אירועים בשבוע הקרוב, לא נשלח מייל.' });
     }
 
-    // 5. יצירת קמפיין ב-Brevo
+    // 5. קביעת הנמענים: כל הרשימה, או רק מי שהצטרף מאז הסיכום האחרון
+    const onlyNew = !!(body && body.mode === 'new');
+    let recipientListId = listId;
+    let campaignName = `סיכום שבועי ${start}`;
+    let recipientsCount = null;
+
+    if (onlyNew) {
+      const since = await lastSummarySentAt();
+      if (!since) {
+        return res.status(400).json({ message: 'לא נמצא סיכום קודם ב-Brevo, ולכן אי אפשר לדעת מי חדש. יש להשתמש בשליחה הרגילה.' });
+      }
+      const fresh = await contactsCreatedSince(listId, since);
+      if (!fresh.length) {
+        return res.status(200).json({ message: 'אין נרשמים חדשים מאז השליחה האחרונה – לא נשלח מייל.', recipients: 0 });
+      }
+      const stamp = new Date().toLocaleTimeString('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+      campaignName = `סיכום לנרשמים חדשים ${start} ${stamp}`;
+      recipientListId = await createTempList(campaignName, fresh.map((c) => c.email));
+      recipientsCount = fresh.length;
+    }
+
+    // 5ב. יצירת קמפיין ב-Brevo
     const created = await brevo('/emailCampaigns', {
-      name: `סיכום שבועי ${start}`,
+      name: campaignName,
       subject: '📅 האירועים של השבוע הקרוב במזכרת בתיה',
       sender: { name: senderName, email: BREVO_SENDER_EMAIL },
       type: 'classic',
       htmlContent: buildHtml(events),
-      recipients: { listIds: [listId] }
+      recipients: { listIds: [recipientListId] }
     });
     if (!created.ok) {
       console.error('Brevo create campaign failed:', created.status, created.data);
@@ -162,9 +229,9 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ message: 'Success', campaignId: created.data.id, events: events.length });
+    return res.status(200).json({ message: 'Success', campaignId: created.data.id, events: events.length, recipients: recipientsCount });
   } catch (error) {
     console.error('send-email error:', error);
-    return res.status(500).json({ message: error.message });
+    return res.status(error.status || 500).json({ message: error.message });
   }
 };
