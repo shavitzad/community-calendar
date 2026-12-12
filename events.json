@@ -284,5 +284,16 @@
     "target_age": "משפחות",
     "community": "מרכז קהילתי מפגשים",
     "link": "https://tinyurl.com/5eyck8tw"
+  },
+  {
+    "id": "form-28",
+    "title": "יום הולדת לגינת הירק הרב-דורית",
+    "date": "2027-01-22",
+    "start_time": "10:00",
+    "end_time": "14:00",
+    "location": "גן הברון",
+    "description": "",
+    "target_age": "משפחות",
+    "community": "הגינה הקהילתית"
   }
 ]
